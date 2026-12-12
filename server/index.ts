@@ -10,7 +10,7 @@ app.use(cors());
 app.use(express.json());
 
 const upload = multer({ dest: 'uploads/' });
-const ai = new GoogleGenAI({ apiKey: process.env.GOOGLE_API_KEY || '' });
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '', });
 
 const PORT = process.env.PORT || 3000;
 
@@ -66,9 +66,10 @@ app.post ('/api/upload', upload.single('file'), async (req, res) => {
             if (req.file && fs.existsSync(req.file.path)) {
                 fs.unlinkSync(req.file.path);
             }
-            
-        };
-        app.listen(PORT, () => {
-            console.log('Server is running on ${PORT}');
-        })
+        }            
 });
+
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+});
+
