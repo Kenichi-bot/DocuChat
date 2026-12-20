@@ -24,6 +24,53 @@ uploadForm.addEventListener('submit', async (e) => {
   responseContainer.textContent = res.ok ? data.message : data.error;
 });
 
+const fileList = document.getElementById('fileList') as HTMLDivElement;
+
+async function loadFiles() {
+  const res = await fetch('http://localhost:3000/api/files');
+  const data = await res.json();
+
+  if (!res.ok) {
+    fileList.textContent = data.error || 'Failed to load files';
+    return;
+  }
+
+  if (data.files.length === 0) {
+    fileList.innerHTML = '<p>No files in store yet.</p>';
+    return;
+  }
+
+  fileList.innerHTML = data.files
+    .map(
+      (f: { name: string; displayName: string }) => `
+        <div>
+          <span>${f.displayName}</span>
+          <button type="button" data-name="${encodeURIComponent(f.name)}">Delete</button>
+        </div>
+      `
+    )
+    .join('');
+}
+
+fileList.addEventListener('click', async (e) => {
+  const target = e.target as HTMLElement;
+  if (target.tagName !== 'BUTTON') return;
+
+  const encodedName = target.getAttribute('data-name');
+  if (!encodedName) return;
+
+  const res = await fetch(`http://localhost:3000/api/files?name=${encodedName}`, {
+    method: 'DELETE',
+  });
+
+  if (res.ok) {
+    await loadFiles();
+  }
+});
+
+// Load existing files when the page opens
+loadFiles();
+
 const chatForm = document.getElementById('chatForm') as HTMLFormElement;
 const chatInput = document.getElementById('chatInput') as HTMLInputElement;
 const chatMessages = document.getElementById('chatMessages') as HTMLDivElement;

@@ -96,6 +96,47 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
+app.get('/api/files', async (_req, res) => {
+  try {
+    const storeName = await getOrCreateStore();
+    const docs = await ai.fileSearchStores.documents.list({ parent: storeName });
+
+    const files = [];
+    for await (const doc of docs) {
+      files.push({
+        name: doc.name,
+        displayName: doc.displayName || doc.name,
+        state: doc.state,
+      });
+    }
+
+    return res.status(200).json({ files });
+  } catch (err) {
+    console.error(err);
+    const message = err instanceof Error ? err.message : String(err);
+    return res.status(500).json({ error: 'Failed to list files', details: message });
+  }
+});
+
+app.delete('/api/files', async (req, res) => {
+  const name = req.query.name as string | undefined;
+  if (!name) {
+    return res.status(400).json({ error: 'File name is required' });
+  }
+
+  try {
+    await ai.fileSearchStores.documents.delete({
+      name,
+      config: { force: true },
+    });
+    return res.status(200).json({ message: 'File deleted successfully' });
+  } catch (err) {
+    console.error(err);
+    const message = err instanceof Error ? err.message : String(err);
+    return res.status(500).json({ error: 'Failed to delete file', details: message });
+  }
+});
+
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });
