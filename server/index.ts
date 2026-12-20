@@ -69,6 +69,33 @@ app.post ('/api/upload', upload.single('file'), async (req, res) => {
         }            
 });
 
+app.post('/api/chat', async (req, res) => {
+  const { question } = req.body;
+  if (!question) {
+    return res.status(400).json({ error: 'Question is required' });
+  }
+
+  try {
+    const storeName = await getOrCreateStore();
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-flash-lite',
+      contents: question,
+      config: {
+        systemInstruction:
+            'You are DocuChat. Always answer using the uploaded documents in the file search store.',
+        tools: [{ fileSearch: { fileSearchStoreNames: [storeName] } }],
+    },
+});
+
+    return res.status(200).json({ answer: response.text });
+  } catch (err) {
+    console.error(err);
+    const message = err instanceof Error ? err.message : String(err);
+    return res.status(500).json({ error: 'Failed to generate answer', details: message });
+  }
+});
+
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });
