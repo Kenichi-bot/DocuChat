@@ -1,6 +1,7 @@
 const uploadForm = document.getElementById('uploadForm') as HTMLFormElement;
 const fileInput = document.getElementById('fileInput') as HTMLInputElement;
 const responseContainer = document.getElementById('responseContainer') as HTMLDivElement;
+const uploadBtn = uploadForm.querySelector('button[type="submit"]') as HTMLButtonElement;
 
 uploadForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -11,17 +12,31 @@ uploadForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  const formData = new FormData();
-  formData.append('file', file);
+  uploadBtn.disabled = true;
+  uploadBtn.textContent = 'Uploading...';
   responseContainer.textContent = 'Uploading and indexing...';
 
-  const res = await fetch('http://localhost:3000/api/upload', {
-    method: 'POST',
-    body: formData,
-  });
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
 
-  const data = await res.json();
-  responseContainer.textContent = res.ok ? data.message : data.error;
+    const res = await fetch('http://localhost:3000/api/upload', {
+      method: 'POST',
+      body: formData,
+    });
+
+    const data = await res.json();
+    responseContainer.textContent = res.ok ? data.message : data.error;
+    if (res.ok) {
+      fileInput.value = '';
+      await loadFiles();
+    }
+  } catch {
+    responseContainer.textContent = 'Network error while uploading.';
+  } finally {
+    uploadBtn.disabled = false;
+    uploadBtn.textContent = 'Upload';
+  }
 });
 
 const fileList = document.getElementById('fileList') as HTMLDivElement;
@@ -74,6 +89,7 @@ loadFiles();
 const chatForm = document.getElementById('chatForm') as HTMLFormElement;
 const chatInput = document.getElementById('chatInput') as HTMLInputElement;
 const chatMessages = document.getElementById('chatMessages') as HTMLDivElement;
+const sendBtn = chatForm.querySelector('button[type="submit"]') as HTMLButtonElement;
 
 chatForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -84,12 +100,25 @@ chatForm.addEventListener('submit', async (e) => {
   chatMessages.innerHTML += `<p><strong>You:</strong> ${question}</p>`;
   chatInput.value = '';
 
-  const res = await fetch('http://localhost:3000/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
-  });
+  sendBtn.disabled = true;
+  sendBtn.textContent = 'Thinking...';
+  chatInput.disabled = true;
 
-  const data = await res.json();
-  chatMessages.innerHTML += `<p><strong>AI:</strong> ${res.ok ? data.answer : data.error}</p>`;
+  try {
+    const res = await fetch('http://localhost:3000/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+    });
+
+    const data = await res.json();
+    chatMessages.innerHTML += `<p><strong>AI:</strong> ${res.ok ? data.answer : data.error}</p>`;
+  } catch {
+    chatMessages.innerHTML += `<p><strong>AI:</strong> Network error while generating answer.</p>`;
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = 'Send';
+    chatInput.disabled = false;
+    chatInput.focus();
+  }
 });
